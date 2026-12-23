@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeadlineSathi — AI Study & Deadline Coach</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--ink:#f1f5f9;--mut:#94a3b8;--acc:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:28px 20px 8px;max-width:980px;margin:auto}h1{margin:0;font-size:34px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin-top:6px}main{max-width:980px;margin:auto;padding:16px 20px 60px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid #334155;border-radius:16px;padding:18px}
+label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #475569;background:#0b1220;color:var(--ink)}
+.grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}}
+button{background:var(--acc);color:#052e16;border:0;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid #475569}
+.task{display:flex;justify-content:space-between;gap:10px;padding:12px;border:1px solid #334155;border-radius:12px;margin-top:10px;align-items:center}
+.badge{font-size:12px;padding:3px 9px;border-radius:99px;font-weight:700}
+.hi{background:#450a0a;color:#fca5a5}.md{background:#451a03;color:#fcd34d}.lo{background:#052e16;color:#86efac}
+small{color:var(--mut)}#plan li{margin:6px 0}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#timer{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><h1>Deadline<span>Sathi</span></h1>
+<p class="sub">An AI-style study &amp; deadline coach for students. Add your exams, assignments and hackathons — DeadlineSathi scores urgency, builds today's study plan, and keeps you focused. Built for students who juggle classes, deadlines and big dreams.</p></header>
+<main>
+<section class="card"><h2>Add a deadline</h2>
+<div class="grid">
+<div><label>Title</label><input id="t" placeholder="e.g. Data Structures final"></div>
+<div><label>Type</label><select id="k"><option>Exam</option><option>Assignment</option><option>Hackathon</option><option>Competition</option><option>Other</option></select></div>
+<div><label>Due date</label><input id="d" type="date"></div>
+<div><label>Importance (1-5)</label><input id="i" type="number" min="1" max="5" value="3"></div>
+</div><p class="row"><button onclick="add()">Add deadline</button>
+<button class="ghost" onclick="demo()">Load demo data</button></p></section>
+
+<section class="card"><h2>Your deadlines, smart-ranked</h2><div id="list"><small>No deadlines yet — add one above or load demo data.</small></div></section>
+
+<section class="card"><h2>Today's AI study plan</h2><ul id="plan"><small>Add deadlines and your plan appears here.</small></ul></section>
+
+<section class="card"><h2>Focus timer</h2><div class="row"><div id="timer">25:00</div>
+<button onclick="startT()">Start 25-min focus</button><button class="ghost" onclick="stopT()">Reset</button></div>
+<small>One deadline at a time. Small daily wins beat last-night panic.</small></section>
+</main>
+<script>
+let tasks=JSON.parse(localStorage.getItem('ds')||'[]'),timer=null,left=1500;
+const $=id=>document.getElementById(id);
+function score(x){const days=Math.max(0,(new Date(x.d)-Date.now())/864e5);
+ const urgency=days<=1?50:days<=3?40:days<=7?28:days<=14?16:8;
+ return Math.min(100,Math.round(urgency+x.i*10));}
+function save(){localStorage.setItem('ds',JSON.stringify(tasks));render();}
+function add(){const t=$('t').value.trim(),d=$('d').value;if(!t||!d){alert('Title and due date needed');return;}
+ tasks.push({t,k:$('k').value,d,i:+$('i').value||3});$('t').value='';save();}
+function demo(){const f=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+ tasks=[{t:'Data Structures final exam',k:'Exam',d:f(2),i:5},{t:'AI hackathon submission',k:'Hackathon',d:f(3),i:5},
+ {t:'Database assignment',k:'Assignment',d:f(6),i:3},{t:'Scholarship application',k:'Competition',d:f(12),i:4}];save();}
+function del(n){tasks.splice(n,1);save();}
+function render(){const s=[...tasks].map((x,n)=>({...x,n,s:score(x)})).sort((a,b)=>b.s-a.s);
+ $('list').innerHTML=s.length?s.map(x=>{const days=Math.ceil((new Date(x.d)-Date.now())/864e5);
+  const c=x.s>=75?'hi':x.s>=50?'md':'lo',w=x.s>=75?'DO NOW':x.s>=50?'THIS WEEK':'PLANNED';
+  return `<div class="task"><div><b>${x.t}</b><br><small>${x.k} · due ${x.d} · ${days} day(s) left · importance ${x.i}/5</small></div>
+  <div class="row"><span class="badge ${c}">${w} · ${x.s}</span><button class="ghost" onclick="del(${x.n})">Done</button></div></div>`}).join('')
+  :'<small>No deadlines yet — add one above or load demo data.</small>';
+ $('plan').innerHTML=s.length?s.slice(0,3).map((x,j)=>`<li><b>Block ${j+1} (${x.s>=75?90:x.s>=50?60:30} min):</b> ${x.t} — ${x.s>=75?'deep work, phone away, finish the hardest part first':x.s>=50?'steady progress, end with a checklist for tomorrow':'light review and prepare materials'}</li>`).join('')
+  +'<li><b>Daily rule:</b> never let a red deadline surprise you — check DeadlineSathi every morning.</li>'
+  :'<small>Add deadlines and your plan appears here.</small>';}
+function tick(){left--;if(left<0){stopT();alert('Focus block complete. Take a 5-minute break!');return;}
+ $('timer').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');}
+function startT(){if(!timer)timer=setInterval(tick,1000);}
+function stopT(){clearInterval(timer);timer=null;left=1500;$('timer').textContent='25:00';}
+render();
+</script></body></html>
