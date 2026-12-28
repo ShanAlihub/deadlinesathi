@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>SaansSathi — breathe to focus</title>
+<style>body{font-family:system-ui;background:#0b1220;color:#e8eefc;text-align:center;padding:24px}
+#orb{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#7dd3fc,#2563eb);
+margin:28px auto;transition:transform .6s}button{padding:12px 22px;font-size:17px;border-radius:10px}</style>
+<h1>SaansSathi</h1><p id="msg">Your breathing steers the orb. Slow breaths = calm focus streak.</p>
+<label><input type="checkbox" id="consent"> I consent to camera use for live breathing/pulse signals.
+Nothing is stored or shared; telemetry is off. Not a medical tool.</label><br><br>
+<button id="start" disabled>Start session</button>
+<div id="orb"></div><p id="stats">Breaths/min: – · Pulse: – · Calm streak: 0s</p>
+<input type="range" id="demoBreath" min="4" max="24" value="12" hidden>
+<script>
+const $=id=>document.getElementById(id);let streak=0,last=Date.now();
+$('consent').onchange=e=>$('start').disabled=!e.target.checked;
+function render(bpm,pulse){$('orb').style.transform=`scale(${bpm<=10?1.25:bpm<=14?1.05:0.85})`;
+ const now=Date.now();streak=bpm<=12?streak+(now-last)/1000:0;last=now;
+ $('stats').textContent=`Breaths/min: ${bpm??'–'} · Pulse: ${pulse??'–'} · Calm streak: ${Math.floor(streak)}s`;
+ $('msg').textContent=bpm<=12?'Calm. Keep this pace.':'Breathe slower — in 4, out 6.';}
+$('start').onclick=()=>{const es=new EventSource('/events');
+ es.onmessage=e=>{const d=JSON.parse(e.data);
+  if(d.source==='demo'){$('demoBreath').hidden=false;render(+$('demoBreath').value,null);}
+  else if(d.metrics){const m=d.metrics;
+   render(Math.round(m.breathing?.rate??m.breathingRate??12),
+          Math.round(m.cardio?.pulseRate??m.pulseRate??0)||null);}};
+ $('demoBreath').oninput=e=>render(+e.target.value,null);};
+</script>
