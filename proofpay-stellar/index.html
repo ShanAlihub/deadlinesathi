@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProofPay — verify an invoice payment on Stellar</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 16px;line-height:1.5}
+input{width:100%;padding:10px;box-sizing:border-box}button{padding:10px 18px;margin-top:10px;cursor:pointer}
+pre{background:#111;color:#7ee787;padding:16px;overflow:auto;border-radius:8px;white-space:pre-wrap;word-break:break-all}</style>
+</head><body>
+<h1>ProofPay</h1>
+<p>An invoice's SHA-256 hash is stored in a Stellar payment memo. Paste the
+testnet transaction hash to verify amount, sender, receiver and memo from Horizon.</p>
+<input id="tx" value="81b84250be484002e2ede2a64c7617ac7e7549b57a5866f276b04092222b6392">
+<button onclick="verify()">Verify on Stellar testnet</button>
+<pre id="out">Ready.</pre>
+<script>
+async function verify(){
+  const hash=document.getElementById('tx').value.trim(),out=document.getElementById('out');
+  out.textContent='Fetching from Horizon testnet…';
+  try{
+    const tx=await (await fetch('https://horizon-testnet.stellar.org/transactions/'+hash)).json();
+    const ops=await (await fetch('https://horizon-testnet.stellar.org/transactions/'+hash+'/operations')).json();
+    const pay=(ops._embedded.records||[]).find(o=>o.type==='payment');
+    out.textContent=JSON.stringify({hash:tx.hash,ledger:tx.ledger,successful:tx.successful,
+      memo_type:tx.memo_type,memo_invoice_hash_base64:tx.memo,
+      payment:pay?{from:pay.from,to:pay.to,amount:pay.amount+' XLM'}:null},null,2);
+  }catch(e){out.textContent='Error: '+e.message;}
+}
+</script></body></html>
